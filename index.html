@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Paradigm Shift</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Set up Tailwind configuration for custom colors and font -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        // UPDATED PALETTE WITH BLUE
+                        'primary-dark': '#010418', // Deepest Navy for background
+                        'shift-accent': '#00BFFF', // Electric Blue for main shift effect (Replaced Magenta/Purple)
+                        'hyperneuron-aqua': '#20e7b8', // Vibrant Aqua-Green for Health Tech
+                        'caramel-gold': '#ffc35e', // Soft Caramel Gold for Dev Services
+                        'candy-pink': '#FF69B4', // Hot Pink for candy theme accents
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    transitionProperty: {
+                        'transform-opacity': 'transform, opacity',
+                    },
+                    keyframes: {
+                        networkShift: {
+                            '0%': { 'background-position': '0% 0%' },
+                            '100%': { 'background-position': '100% 100%' },
+                        },
+                        fadeInSlide: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                         modalEnter: {
+                            '0%': { opacity: '0', transform: 'translateY(-20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    },
+                    animation: {
+                        networkShift: 'networkShift 20s linear infinite alternate',
+                        fadeInSlide: 'fadeInSlide 0.6s ease-out forwards',
+                        modalEnter: 'modalEnter 0.3s ease-out forwards',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom CSS for the immersive feel and scroll prevention */
+        html, body, #app {
+            height: 100%;
+            overflow-x: hidden; /* Prevent horizontal scroll */
+        }
+        .scene-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+            overflow-y: auto; /* Allows scrolling within the active scene */
+            z-index: 10;
+            /* Using display: none in JS/class ensures it doesn't block clicks */
+            display: none; 
+        }
+        .scene-container.active {
+            display: block;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Intro Scene Styling */
+        #intro-scene {
+            background-image: url('images/intro.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            animation: none;
+            box-shadow: inset 0 0 0 2000px rgba(1, 4, 24, 0.55);
+        }
+
+        /* Card Styles */
+        .choice-card {
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .choice-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 10px 30px rgba(0, 191, 255, 0.4); 
+        }
+
+        /* Cloud Caramel Parallax Styling */
+        #cloudcaramel-content {
+            background-color: #010418;
+            position: relative;
+            object-fit: contain;
+            /* Parallax Image Background */
+            background-image: url('images/cloud_caramel.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            /* The key for Parallax scrolling effect */
+            background-attachment: fixed;
+            /* Add an overlay to darken the background image slightly */
+            box-shadow: inset 0 0 0 2000px rgba(1, 4, 24, 0.6);
+        }
+        .candy-card-interactive {
+            position: relative;
+            z-index: 20;
+            will-change: transform;
+            transition: all 0.2s ease-out;
+            border-radius: 1rem;
+            overflow: hidden;
+            background-color: rgba(15, 23, 42, 0.80); /* slate-900/70 */
+            border: 1px solid transparent;
+            /* Custom glowing border effect */
+            background-clip: padding-box;
+            box-shadow: 0 0 0 2px rgba(255, 195, 94, 0.3) inset;
+            /* Initial state for animation */
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .candy-card-interactive:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 40px rgba(255, 195, 94, 0.6);
+        }
+        /* Apply staggered animation delay to Cloud Caramel cards */
+        .cc-card-1 { animation-delay: 0.1s; }
+        .cc-card-2 { animation-delay: 0.2s; }
+        .cc-card-3 { animation-delay: 0.3s; }
+        .cc-card-4 { animation-delay: 0.4s; }
+        .cc-card-5 { animation-delay: 0.5s; }
+        .cc-card-6 { animation-delay: 0.6s; }
+        
+        /* Hyperneuron Parallax Styling */
+        #hyperneuron-content {
+            /*background-color: #010418;
+            position: relative;
+            /* Parallax Image Background */
+            background-image: url('images/hyperneuron.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            /* The key for Parallax scrolling effect */
+            background-attachment: fixed;
+            /* Overlay to maintain contrast and blend with primary-dark */
+            box-shadow: inset 0 0 0 2000px rgba(1, 4, 24, 0.6); 
+        }
+
+        /* Hyperneuron Card Styling */
+        .hyperneuron-card-interactive {
+            position: relative;
+            z-index: 20;
+            will-change: transform;
+            transition: all 0.3s ease-out;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(2, 6, 23, 0.95)); /* Made card backgrounds darker for contrast */
+            border-radius: 1rem;
+            overflow: hidden;
+            /* Custom glowing border effect */
+            border: 2px solid transparent;
+            background-clip: padding-box;
+            /* Glowing linear border (simulated) */
+            box-shadow: inset 0 0 0 2px rgba(32, 231, 184, 0.5);
+            /* Initial state for animation */
+            opacity: 0;
+            transform: translateY(30px) scale(0.98);
+        }
+        .hyperneuron-card-interactive:hover {
+            transform: perspective(1000px) rotateX(2deg) rotateY(2deg) scale(1.03);
+            box-shadow: 0 15px 45px rgba(32, 231, 184, 0.4), inset 0 0 0 2px #20e7b8;
+        }
+        
+        /* Apply staggered animation delay for Hyperneuron cards */
+        .card-1 { animation-delay: 0.1s; }
+        .card-2 { animation-delay: 0.2s; }
+        .card-3 { animation-delay: 0.3s; }
+        .card-4 { animation-delay: 0.4s; }
+        .card-5 { animation-delay: 0.5s; }
+        .card-6 { animation-delay: 0.6s; }
+        .card-7 { animation-delay: 0.7s; }
+        .card-8 { animation-delay: 0.8s; }
+        .card-9 { animation-delay: 0.9s; }
+        .card-10 { animation-delay: 1.0s; } 
+        .card-11 { animation-delay: 1.1s; } 
+        .card-12 { animation-delay: 1.2s; } 
+        .card-13 { animation-delay: 1.3s; } 
+        .card-14 { animation-delay: 1.4s; } 
+
+        /* Modal specific styles */
+        .modal-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        .modal-content {
+            width: 90%;
+            max-width: 500px;
+            padding: 2rem;
+            border-radius: 1rem;
+            position: relative;
+            animation: modalEnter 0.3s ease-out;
+        }
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            cursor: pointer;
+            color: #9ca3af; /* Gray-400 */
+        }
+
+    </style>
+</head>
+<body class="bg-primary-dark text-white font-sans">
+    
+
+    <div id="app" class="relative">
+
+        <!-- 1. INTRO SCENE -->
+        <section id="intro-scene" class="scene-container active flex flex-col items-center justify-center p-8 text-center">
+            <br><br>
+            <h1 class="text-7xl md:text-8xl font-extrabold mb-4 tracking-tight" style="background-image: linear-gradient(45deg, #E0F2FE, #00BFFF, #20e7b8); -webkit-background-clip: text; color: transparent;">
+                The Paradigm Shift
+            </h1>
+            <p class="text-xl md:text-3xl text-gray-400 mb-16 font-light">
+                Which reality will you explore?
+            </p>
+
+            <div class="flex flex-col md:flex-row space-y-8 md:space-y-0 md:space-x-12 w-full max-w-6xl mx-auto">
+
+                <!-- Hyperneuron Card (Uses hyperneuron-aqua) -->
+                <div class="choice-card flex-1 p-8 rounded-2xl bg-slate-900/80 shadow-2xl hover:border-hyperneuron-aqua" onclick="selectShift('hyperneuron')">
+                    <i data-lucide="brain-circuit" class="w-16 h-16 mx-auto mb-4 text-hyperneuron-aqua"></i>
+                    <h2 class="text-3xl font-bold mb-2 text-hyperneuron-aqua">Hyperneuron</h2>
+                    <p class="text-gray-400 text-lg mb-4">
+                        The future of decentralized healthcare, ABHA compliance, and hospital management powered by deep learning.
+                    </p>
+                    <button class="mt-4 px-6 py-3 bg-hyperneuron-aqua text-primary-dark font-semibold rounded-lg hover:bg-[#18c29e] transition">
+                        Explore Health Tech
+                    </button>
+                </div>
+
+                <!-- Cloud Caramel Card (Uses caramel-gold) -->
+                <div class="choice-card flex-1 p-8 rounded-2xl bg-slate-900/60 shadow-2xl hover:border-caramel-gold" onclick="selectShift('cloudcaramel')">
+                    <i data-lucide="cloud-cog" class="w-16 h-16 mx-auto mb-4 text-caramel-gold"></i>
+                    <h2 class="text-3xl font-bold mb-2 text-caramel-gold">Cloud Caramel</h2>
+                    <p class="text-gray-400 text-lg mb-4">
+                        Bespoke web and app development solutions built for clarity, speed, and scalability.
+                    </p>
+                    <button class="mt-4 px-6 py-3 bg-caramel-gold text-primary-dark font-semibold rounded-lg hover:bg-[#fecb77] transition">
+                        Explore Client Services
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. HYPERNEURON CONTENT (Healthcare Focus) -->
+        <section id="hyperneuron-content" class="scene-container p-8 relative">
+            
+            <header class="top-0 z-30 bg-primary-dark/95 backdrop-blur-sm p-4 flex justify-between items-center">
+                <h2 class="text-3xl font-bold text-hyperneuron-aqua flex items-center z-40">
+                    <i data-lucide="brain-circuit" class="w-6 h-6 mr-3"></i> Hyperneuron
+                </h2>
+                <button onclick="resetShift()" class="text-gray-400 hover:text-white transition flex items-center z-40">
+                    <i data-lucide="arrow-left" class="w-4 h-4 mr-2"></i> Back to Shift
+                </button>
+            </header>
+
+            <div class="max-w-7xl mx-auto py-12 md:py-24 relative z-20">
+                <!-- Title with Network Shift Animation -->
+                <p class="text-5xl md:text-7xl font-extrabold mb-10 text-center tracking-tighter" style="background-image: linear-gradient(90deg, #00BFFF, #20e7b8, #a7f3d0); -webkit-background-clip: text; color: transparent; background-size: 200% 200%; animation: networkShift 15s linear infinite alternate;">
+                    Secure Health Data. Intelligent Care.
+                </p>
+                <p class="text-xl text-gray-400 mb-20 text-center max-w-4xl mx-auto">
+                    Hyperneuron is the foundation for secure, patient-centric healthcare, built on a custom blockchain to ensure data is immutable, interoperable, and fully compliant.
+                </p>
+
+                <!-- Feature Grid: Patient Centric (2x2) -->
+                <p class="text-2xl font-semibold mb-6 text-hyperneuron-aqua text-center pt-8">
+                    — Empowering the Patient —
+                </p>
+                <div class="grid md:grid-cols-2 gap-8 mb-16">
+                    <!-- Feature 1: Digital Health Record Vault -->
+                    <div class="hyperneuron-card-interactive p-8 card-1">
+                        <i data-lucide="shield-check" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">Digital Health Record Vault</h3>
+                        <p class="text-gray-400">
+                            Provide patients with a unified, encrypted, blockchain-based vault for all their medical records (labs, prescriptions, imaging), ensuring data ownership and permanence.
+                        </p>
+                    </div>
+
+                    <!-- Feature 2: Secure Data Access Consent -->
+                    <div class="hyperneuron-card-interactive p-8 card-2">
+                        <i data-lucide="fingerprint" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">Secure Data Access Consent</h3>
+                        <p class="text-gray-400">
+                            Patients control exactly which doctor or hospital can view their data and for how long, enabling seamless continuity of care when switching providers.
+                        </p>
+                    </div>
+
+                    <!-- Feature 3: Legacy Digitization & Upload -->
+                    <div class="hyperneuron-card-interactive p-8 card-3">
+                        <i data-lucide="upload-cloud" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">Legacy Digitization & Upload</h3>
+                        <p class="text-gray-400">
+                            Tools for patients to easily upload old, non-digitized records. **OCR and AI analysis** automatically convert paper documents and **handwritten prescriptions** into searchable, structured data for the vault.
+                        </p>
+                    </div>
+
+                    <!-- Feature 4: Smart Appointment System -->
+                    <div class="hyperneuron-card-interactive p-8 card-4">
+                        <i data-lucide="calendar-check" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">Smart Appointment System</h3>
+                        <p class="text-gray-400">
+                            Centralized appointment booking integrated with the patient's ABHA profile, allowing seamless scheduling, rescheduling, and automated reminders across hospitals.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Feature Grid: Doctor Centric (2x2) -->
+                <p class="text-2xl font-semibold mb-6 text-hyperneuron-aqua text-center pt-8">
+                    — Augmenting the Clinician —
+                </p>
+                <div class="grid md:grid-cols-2 gap-8 mb-16">
+                    <!-- Feature 5: Smart Digital Prescription -->
+                    <div class="hyperneuron-card-interactive p-8 card-5">
+                        <i data-lucide="syringe" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">Smart Digital Prescription</h3>
+                        <p class="text-gray-400">
+                            A smart e-prescription tool that auto-fills patient history, checks for drug interactions, and validates against contraindications in real-time.
+                        </p>
+                    </div>
+
+                    <!-- Feature 6: AI Clinical Support (CDSS) -->
+                    <div class="hyperneuron-card-interactive p-8 card-6">
+                        <i data-lucide="brain" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">AI Decision Support (CDSS)</h3>
+                        <p class="text-gray-400">
+                            Lightweight AI model suggests diagnostics, potential treatments, and flags critical lab result anomalies, integrating easily into existing doctor workflows.
+                        </p>
+                    </div>
+
+                    <!-- Feature 7: ABHA-Linked Record Access -->
+                    <div class="hyperneuron-card-interactive p-8 card-7">
+                        <i data-lucide="file-check" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">ABHA-Linked Record Access</h3>
+                        <p class="text-gray-400">
+                            Consent-based, instant retrieval of the patient’s complete health history regardless of where the data was generated, ensuring better diagnoses.
+                        </p>
+                    </div>
+
+                    <!-- Feature 8: Multi-Specialty Collaboration -->
+                    <div class="hyperneuron-card-interactive p-8 card-8">
+                        <i data-lucide="message-square" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">Multi-Specialty Collaboration</h3>
+                        <p class="text-gray-400">
+                            Real-time chat, shared patient case boards, and integrated video tools enabling specialists across departments to collaborate seamlessly on complex patient cases.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Feature Grid: Hospital Centric (3x2) -->
+                <p class="text-2xl font-semibold mb-6 text-hyperneuron-aqua text-center pt-8">
+                    — Optimizing the Hospital —
+                </p>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Feature 9: Immutable Record Backbone -->
+                    <div class="hyperneuron-card-interactive p-8 card-9">
+                        <i data-lucide="network" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">Immutable Record Backbone</h3>
+                        <p class="text-gray-400">
+                            Custom blockchain (Healthchain) for secure, immutable audit logs and data integrity, creating a trusted, non-centralized EHR repository for the hospital.
+                        </p>
+                    </div>
+
+                    <!-- Feature 10: Regulatory Compliance Suite -->
+                    <div class="hyperneuron-card-interactive p-8 card-10">
+                        <i data-lucide="scale" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">Regulatory Compliance Suite</h3>
+                        <p class="text-gray-400">
+                            End-to-end tools for NDHM/ABDM compliance, automated consent registration, and seamless integration with national health registries.
+                        </p>
+                    </div>
+
+                    <!-- Feature 11: Integrated Management Core -->
+                    <div class="hyperneuron-card-interactive p-8 card-11">
+                        <i data-lucide="layout-dashboard" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">Integrated Management Core</h3>
+                        <p class="text-gray-400">
+                            Essential HMS modules (Patient Registration, Billing, OPD/IPD, Queue Management) integrated directly with the secure EHR and analytics engine.
+                        </p>
+                    </div>
+
+                    <!-- Feature 12: Inventory & Pharmacy Management -->
+                    <div class="hyperneuron-card-interactive p-8 card-12">
+                        <i data-lucide="package" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">Inventory & Pharmacy Management</h3>
+                        <p class="text-gray-400">
+                            Real-time tracking of pharmacy inventory and medical supplies, integrating procurement workflows and managing batch expiry.
+                        </p>
+                    </div>
+
+                    <!-- Feature 13: Workforce Management -->
+                    <div class="hyperneuron-card-interactive p-8 card-13">
+                        <i data-lucide="users" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">Workforce Management</h3>
+                        <p class="text-gray-400">
+                            Tools for staff scheduling, duty roster management, and role-based access control to ensure efficient hospital operations.
+                        </p>
+                    </div>
+
+                    <!-- Feature 14: Lab & Diagnostic Integration -->
+                    <div class="hyperneuron-card-interactive p-8 card-14">
+                        <i data-lucide="microscope" class="w-10 h-10 mb-4 text-hyperneuron-aqua"></i>
+                        <h3 class="text-2xl font-bold mb-2 text-white">Lab & Diagnostic Integration</h3>
+                        <p class="text-gray-400">
+                            Seamless API connectivity with diagnostic labs for automated report uploads and real-time syncing of imaging and test results.
+                        </p>
+                    </div>
+                </div>
+
+
+                <!-- Call to Action -->
+                <div class="mt-20 p-10 bg-hyperneuron-aqua/65 rounded-2xl text-center relative z-20 shadow-2xl">
+                    <h3 class="text-3xl font-bold mb-4 text-white">Transform Your Health Network</h3>
+                    <p class="text-gray-200 mb-6 max-w-3xl mx-auto">
+                        Ready to move beyond centralized systems? Implement the next-generation platform for secure, transparent, and patient-owned health data.
+                    </p>
+                    <button onclick="openModal('hyperneuron')" class="inline-block px-8 py-4 bg-hyperneuron-aqua text-primary-dark font-bold text-lg rounded-xl hover:bg-[#18c29e] transition transform hover:scale-105 shadow-lg">
+                        Connect with Our Team
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. CLOUD CARAMEL CONTENT (Web/Mobile Focus) -->
+        <section id="cloudcaramel-content" class="scene-container p-8 relative">
+            <!-- Parallax image background applied via CSS -->
+
+            <header class="top-0 z-30 bg-primary-dark/95 backdrop-blur-sm p-4 flex justify-between items-center">
+                <h2 class="text-3xl font-bold text-caramel-gold flex items-center z-40">
+                    <i data-lucide="cloud-cog" class="w-6 h-6 mr-3"></i> Cloud Caramel
+                </h2>
+                <button onclick="resetShift()" class="text-gray-400 hover:text-white transition flex items-center z-40">
+                    <i data-lucide="arrow-left" class="w-4 h-4 mr-2"></i> Back to Shift
+                </button>
+            </header>
+
+            <div class="max-w-7xl mx-auto py-12 md:py-24 relative z-20">
+                <p class="text-5xl md:text-7xl font-extrabold mb-10 text-center tracking-tighter" style="background-image: linear-gradient(90deg, #ffc35e, #fffbeb); -webkit-background-clip: text; color: transparent;">
+                    Development, Delivered with Delight
+                </p>
+                <p class="text-xl text-gray-400 mb-20 text-center max-w-3xl mx-auto">
+                    We craft bespoke web and mobile applications—solutions that are scalable, maintainable, and designed to exceed user expectations, making the development process easy as pie.
+                </p>
+
+                <!-- Service Blocks -->
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mt-12">
+                    <!-- Service 1: Digital Platform Engineering -->
+                    <div class="candy-card-interactive p-8 flex items-start space-x-4 cc-card-1">
+                        <i data-lucide="globe" class="w-10 h-10 text-caramel-gold"></i>
+                        <div>
+                            <h3 class="text-2xl font-semibold mb-2 text-caramel-gold">Digital Platform Engineering</h3>
+                            <p class="text-gray-300">
+                                High-performance, responsive web applications and SaaS products using modern, scalable full-stack architectures.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Service 2: Unified Mobile Experience -->
+                    <div class="candy-card-interactive p-8 flex items-start space-x-4 cc-card-2">
+                        <i data-lucide="layout-grid" class="w-10 h-10 text-caramel-gold"></i>
+                        <div>
+                            <h3 class="text-2xl font-semibold mb-2 text-caramel-gold">Unified Mobile Experience</h3>
+                            <p class="text-gray-300">
+                                Native and cross-platform applications built with a single codebase for consistent, high-quality performance across iOS and Android.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Service 3: Intuitive Product Design -->
+                    <div class="candy-card-interactive p-8 flex items-start space-x-4 cc-card-3">
+                        <i data-lucide="palette" class="w-10 h-10 text-caramel-gold"></i>
+                        <div>
+                            <h3 class="text-2xl font-semibold mb-2 text-caramel-gold">Intuitive Product Design</h3>
+                            <p class="text-gray-300">
+                                User-centric design sprints, wireframing, and visual branding that results in highly engaging and easy-to-use digital interfaces.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Service 4: Strategic Product Roadmapping -->
+                    <div class="candy-card-interactive p-8 flex items-start space-x-4 cc-card-4">
+                        <i data-lucide="rocket" class="w-10 h-10 text-caramel-gold"></i>
+                        <div>
+                            <h3 class="text-2xl font-semibold mb-2 text-caramel-gold">Strategic Product Roadmapping</h3>
+                            <p class="text-gray-300">
+                                End-to-end consulting, rigorous MVP definition, and technical strategy development to minimize risk and ensure market fit.
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- Service 5: Cloud Architecture Optimization -->
+                    <div class="candy-card-interactive p-8 flex items-start space-x-4 cc-card-5">
+                        <i data-lucide="server-cog" class="w-10 h-10 text-caramel-gold"></i>
+                        <div>
+                            <h3 class="text-2xl font-semibold mb-2 text-caramel-gold">Cloud Architecture Optimization</h3>
+                            <p class="text-gray-300">
+                                Designing and deploying robust, cost-effective cloud solutions (AWS, GCP) optimized for high traffic, security, and low latency.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Service 6: Continuous Value Delivery -->
+                    <div class="candy-card-interactive p-8 flex items-start space-x-4 cc-card-6">
+                        <i data-lucide="wrench" class="w-10 h-10 text-caramel-gold"></i>
+                        <div>
+                            <h3 class="text-2xl font-semibold mb-2 text-caramel-gold">Continuous Value Delivery</h3>
+                            <p class="text-gray-300">
+                                Establishing CI/CD pipelines and long-term support to ensure your application evolves reliably and remains relevant post-launch.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Value Pillars -->
+                <div class="mt-24">
+                    <h3 class="text-4xl font-extrabold text-center mb-10" style="background-image: linear-gradient(45deg, #FF69B4, #ffc35e); -webkit-background-clip: text; color: transparent;">
+                        The Core Ingredients of Our Process
+                    </h3>
+                    <div class="grid md:grid-cols-3 gap-8">
+                        <!-- Pillar 1: Discovery & Clarity -->
+                        <div class="p-8 rounded-xl bg-slate-800/80 shadow-2xl border-t-4 border-candy-pink/50 hover:shadow-lg hover:shadow-candy-pink/50 transition cc-card-1">
+                            <h4 class="text-2xl font-bold mb-4 text-candy-pink flex items-center"><i data-lucide="lightbulb" class="w-6 h-6 mr-3"></i> Discovery & Clarity</h4>
+                            <p class="text-gray-300">
+                                We start with deep workshops to define your vision, user stories, and feature prioritization, creating a crystal-clear roadmap before any code is written.
+                            </p>
+                        </div>
+                        <!-- Pillar 2: Architecture & Scaling -->
+                        <div class="p-8 rounded-xl bg-slate-800/80 shadow-2xl border-t-4 border-candy-pink/50 hover:shadow-lg hover:shadow-candy-pink/50 transition cc-card-2">
+                            <h4 class="text-2xl font-bold mb-4 text-candy-pink flex items-center"><i data-lucide="building-2" class="w-6 h-6 mr-3"></i> Architecture & Scaling</h4>
+                            <p class="text-gray-300">
+                                We build modular, resilient systems designed for future growth. Our applications can scale from hundreds to millions of users seamlessly and efficiently.
+                            </p>
+                        </div>
+                        <!-- Pillar 3: Sustainable Partnership -->
+                        <div class="p-8 rounded-xl bg-slate-800/80 shadow-2xl border-t-4 border-candy-pink/50 hover:shadow-lg hover:shadow-candy-pink/50 transition cc-card-3">
+                            <h4 class="text-2xl font-bold mb-4 text-candy-pink flex items-center"><i data-lucide="users" class="w-6 h-6 mr-3"></i> Sustainable Partnership</h4>
+                            <p class="text-gray-300">
+                                Our engagement extends beyond launch day. We provide transparent documentation, seamless knowledge transfer, and dedicated support for years of success.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Call to Action -->
+                <div class="mt-20 p-10 bg-caramel-gold/65 rounded-2xl text-center relative z-20 shadow-2xl">
+                    <h3 class="text-3xl font-bold mb-4 text-white">Let's Bake Your Next Great Idea</h3>
+                    <p class="text-gray-200 mb-6 max-w-3xl mx-auto">
+                        From initial strategy to final deployment, we provide the clarity and expertise needed to launch exceptional digital products.
+                    </p>
+                    <button onclick="openModal('cloudcaramel')" class="inline-block px-8 py-4 bg-caramel-gold text-primary-dark font-bold text-lg rounded-xl hover:bg-[#fecb77] transition transform hover:scale-105 shadow-lg">
+                        Start a Project Today
+                    </button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- CONTACT MODAL CONTAINER -->
+        <div id="contact-modal" class="modal-container">
+            <div id="modal-content" class="modal-content bg-slate-800 border">
+                <button onclick="closeModal()" class="modal-close p-2 rounded-full hover:bg-slate-700 transition">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+                <h3 id="modal-title" class="text-3xl font-bold mb-4"></h3>
+                
+                <div id="contact-details" class="space-y-6">
+                    <div id="contact-intro" class="mb-4 text-gray-300"></div>
+
+                    <div class="flex items-center space-x-3 p-3 rounded-lg bg-slate-700">
+                        <i data-lucide="mail" id="icon-mail" class="w-6 h-6"></i>
+                        <div>
+                            <p class="text-sm font-semibold text-gray-400">Email Us</p>
+                            <p class="text-white font-medium">theparadigmshift.tps@gmail.com</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-3 p-3 rounded-lg bg-slate-700">
+                        <i data-lucide="phone" id="icon-phone" class="w-6 h-6"></i>
+                        <div>
+                            <p class="text-sm font-semibold text-gray-400">Call Us</p>
+                            <p class="text-white font-medium">+91 725-968-1872</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-3 p-3 rounded-lg bg-slate-700">
+                        <i data-lucide="map-pin" id="icon-map" class="w-6 h-6"></i>
+                        <div>
+                            <p class="text-sm font-semibold text-gray-400">Headquarters</p>
+                            <p class="text-white font-medium">No 9, Gulmohar, 1st A Cross, Nagaraja Layout, Kaval Byrasandra, RT Nagar, Bangalore - 560032</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Core Variables and Initialization ---
+        
+        const introScene = document.getElementById('intro-scene');
+        const hyperneuronContent = document.getElementById('hyperneuron-content');
+        const cloudcaramelContent = document.getElementById('cloudcaramel-content'); // Updated ID
+        const appContainer = document.getElementById('app');
+
+        const modal = document.getElementById('contact-modal');
+        const modalContent = document.getElementById('modal-content');
+        const modalTitle = document.getElementById('modal-title');
+        const contactDetails = document.getElementById('contact-details');
+        const contactIntro = document.getElementById('contact-intro');
+        
+        // Icon references for styling
+        const iconMail = document.getElementById('icon-mail');
+        const iconPhone = document.getElementById('icon-phone');
+        const iconMap = document.getElementById('icon-map');
+
+
+        // --- Utility Functions ---
+
+        /**
+         * Opens the contact modal and sets it up based on the current context (static contact info).
+         * @param {string} context - 'hyperneuron' or 'cloudcaramel'
+         */
+        function openModal(context) {
+            // Reset icon classes
+            iconMail.className = 'w-6 h-6';
+            iconPhone.className = 'w-6 h-6';
+            iconMap.className = 'w-6 h-6';
+            
+            // Apply context-specific styling and text
+            if (context === 'hyperneuron') {
+                // Hyperneuron (Aqua/Blue Theme)
+                modalContent.style.borderColor = '#20e7b8';
+                modalTitle.textContent = 'Hyperneuron Contact';
+                modalTitle.className = 'text-3xl font-bold mb-4 text-hyperneuron-aqua';
+                contactIntro.textContent = 'Ready to implement secure, compliant healthcare? Reach out to our specialist team for a custom solution.';
+                
+                // Apply color to icons
+                iconMail.classList.add('text-hyperneuron-aqua');
+                iconPhone.classList.add('text-hyperneuron-aqua');
+                iconMap.classList.add('text-hyperneuron-aqua');
+
+            } else {
+                // Cloud Caramel (Caramel/Gold Theme)
+                modalContent.style.borderColor = '#ffc35e';
+                modalTitle.textContent = 'Cloud Caramel Project Inquiry';
+                modalTitle.className = 'text-3xl font-bold mb-4 text-caramel-gold';
+                contactIntro.textContent = 'Let\'s start building your next great digital product. Contact us to discuss your project vision.';
+
+                // Apply color to icons
+                iconMail.classList.add('text-caramel-gold');
+                iconPhone.classList.add('text-caramel-gold');
+                iconMap.classList.add('text-caramel-gold');
+            }
+
+            modal.style.display = 'flex';
+            lucide.createIcons();
+        }
+
+        /**
+         * Closes the contact modal.
+         */
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        // --- Scene Transitions and Animations ---
+
+        /**
+         * Handles the transition from the intro scene to a specific product scene.
+         * @param {string} shiftKey - 'hyperneuron' or 'cloudcaramel'
+         */
+        function selectShift(shiftKey) {
+            // 1. Start transition OUT for the intro scene
+            introScene.classList.remove('active');
+            
+            // Wait for the fade-out transition to complete (0.8s defined in CSS)
+            setTimeout(() => {
+                // 2. Hide the intro scene completely
+                introScene.style.display = 'none';
+
+                // 3. Determine which content to show
+                let targetScene = shiftKey === 'hyperneuron' ? hyperneuronContent : cloudcaramelContent;
+
+                // 4. Prepare and start transition IN for the target scene
+                targetScene.style.display = 'block';
+                // Wait a tiny moment to ensure the display property is applied before applying 'active'
+                setTimeout(() => {
+                    targetScene.classList.add('active');
+                    // Enable vertical scrolling on the app container now that content is loaded
+                    appContainer.style.overflowY = 'auto';
+
+                    // Re-enable animations by observing elements in the new scene
+                    observeCards(targetScene);
+                }, 50);
+
+            }, 700); // Wait slightly less than the transition duration for smoother overlap
+        }
+
+        /**
+         * Handles the transition back to the main intro scene.
+         */
+        function resetShift() {
+            // Find the currently active scene and start transition OUT
+            const activeScene = document.querySelector('.scene-container.active');
+            if (activeScene) {
+                activeScene.classList.remove('active');
+                appContainer.style.overflowY = 'hidden'; // Disable scroll during transition
+                appContainer.scrollTop = 0; // Reset scroll position for a clean transition
+            }
+
+            // Wait for the fade-out transition to complete (0.8s)
+            setTimeout(() => {
+                if (activeScene) {
+                    activeScene.style.display = 'none';
+                }
+
+                // Prepare and start transition IN for the intro scene
+                introScene.style.display = 'flex'; // Use flex for centering on the intro
+                setTimeout(() => {
+                    introScene.classList.add('active');
+                }, 50);
+
+            }, 700);
+        }
+
+        /**
+         * Sets up the Intersection Observer for staggered card animations.
+         * @param {HTMLElement} container - The scene element whose children need observing.
+         */
+        function observeCards(container) {
+            const cardsToAnimate = container.querySelectorAll('.hyperneuron-card-interactive, .candy-card-interactive');
+
+            // Ensure observer is initialized once
+            if (!window.cardObserver) {
+                window.cardObserver = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('animate-fadeInSlide');
+                            // Ensure the card has its initial style removed before re-observing if needed
+                            window.cardObserver.unobserve(entry.target); 
+                        }
+                    });
+                }, {
+                    root: null,
+                    rootMargin: '0px',
+                    threshold: 0.1 
+                });
+            }
+
+            // Temporarily reset animation state on cards before observing in the new scene
+            cardsToAnimate.forEach(card => {
+                card.classList.remove('animate-fadeInSlide');
+                window.cardObserver.observe(card);
+            });
+        }
+
+
+        // --- DOM Ready Logic ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            
+            // Set up initial state (Intro scene active)
+            document.getElementById('hyperneuron-content').classList.remove('active');
+            document.getElementById('cloudcaramel-content').classList.remove('active'); // Updated ID
+            document.getElementById('intro-scene').classList.add('active');
+        });
+    </script>
+</body>
+</html>
